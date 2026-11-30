@@ -328,3 +328,27 @@ grant select,insert on public.conversations to authenticated;
 grant select on public.conversation_members to authenticated;
 grant select,insert,update,delete on public.messages to authenticated;
 grant select,insert,delete on public.message_reactions to authenticated;
+
+
+-- Start a private chat from a public username/profile search without revealing phone numbers.
+create or replace function public.create_direct_conversation_by_user(p_user_id uuid)
+returns uuid language plpgsql security definer set search_path=public
+as $$
+declare existing_id uuid; new_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_user_id is null or p_user_id=auth.uid() then raise exception 'Choose another user'; end if;
+ if not exists(select 1 from auth.users where id=p_user_id) then raise exception 'User not found'; end if;
+ select c.id into existing_id from public.conversations c
+ where c.type='direct'
+ and exists(select 1 from public.conversation_members a where a.conversation_id=c.id and a.user_id=auth.uid())
+ and exists(select 1 from public.conversation_members b where b.conversation_id=c.id and b.user_id=p_user_id)
+ and (select count(*) from public.conversation_members x where x.conversation_id=c.id)=2
+ limit 1;
+ if existing_id is not null then return existing_id; end if;
+ insert into public.conversations(type,created_by,visibility) values('direct',auth.uid(),'private') returning id into new_id;
+ insert into public.conversation_members(conversation_id,user_id,role)
+ values(new_id,auth.uid(),'owner'),(new_id,p_user_id,'member');
+ return new_id;
+end; $$;
+grant execute on function public.create_direct_conversation_by_user(uuid) to authenticated;
