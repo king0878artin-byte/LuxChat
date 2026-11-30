@@ -1,7 +1,7 @@
 name: Deploy LuxChat to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, appwrite-migration]
   workflow_dispatch:
 permissions:
   contents: read
