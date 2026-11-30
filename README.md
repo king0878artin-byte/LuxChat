@@ -1,37 +1,39 @@
 # LuxChat
 
-Responsive web messaging MVP. GitHub Pages hosts the frontend; Supabase provides phone/password authentication, PostgreSQL, realtime messages, and private file storage.
+LuxChat is a responsive, installable web messenger. GitHub Pages serves the frontend; Supabase provides authentication, PostgreSQL, realtime messaging and private file storage.
 
-## Implemented in this MVP
-- Phone number + password registration and sign-in
-- Persistent Supabase Auth session in the same browser/device
-- Direct conversations created by exact phone lookup
-- Groups and channels with phone-number invitations
-- Realtime text messages
-- Edit and delete your own messages
-- Private file attachments up to 25 MB
-- Responsive layout and PWA manifest
+## Features in this build
+- Phone-number/password registration and persistent sign-in
+- Private one-to-one conversations by phone number or public username search
+- Group and channel creation with descriptions
+- Public communities discoverable through search
+- Private communities joined through invitation links
+- Invite members by phone number during creation
+- Owner/admin/member roles, member list, promote and remove actions
+- Channel posting restricted to owners and admins
+- Realtime text messages and private attachments (up to 25 MB)
+- Message edit/delete and reply references in the database
+- Profile display name, username and bio
+- Private storage bucket with membership-based access policies
+- Responsive web layout and PWA shell
 
-This is not yet a complete Bale feature clone. Voice/video calls, push notifications, contact-book sync, forwarding, reactions, message search, moderation and advanced privacy controls remain future work.
+## Supabase setup
+1. Create a Supabase project.
+2. Open SQL Editor and run the complete `supabase/schema.sql` file from this repository.
+3. In Authentication > Providers, enable Phone authentication and configure verification/SMS according to your project settings.
+4. Copy the Project URL and the public anon/publishable key from Project Settings > API.
+5. Open LuxChat and enter those two public values in Backend configuration.
 
-## Backend setup
-1. Create a project at https://supabase.com/.
-2. Open SQL Editor and run all of supabase/schema.sql.
-3. In Authentication > Providers > Phone, enable phone/password authentication.
-4. Configure SMS verification if required. If phone confirmation is disabled, understand the reduced account-verification protection.
-5. In Project Settings > API, copy the Project URL and public anon/publishable key.
-6. Open LuxChat, choose Backend configuration, and enter those two public values.
+Never place a Supabase service-role/secret key, database password, or SMS provider secret in browser code or GitHub. The public anon/publishable key is intended for browser use; Row Level Security and narrowly scoped RPC functions protect the data.
 
-Never place the Supabase service-role key, database password, or SMS provider secret in the browser or GitHub repository. The public anon/publishable key is designed for frontend use; Row Level Security protects database access.
+Existing Supabase projects must run the full updated schema in SQL Editor to add the new columns, tables, functions and policies. Back up important data before applying schema changes to a production project.
 
-Each new browser/device needs the public project configuration once. Supabase Auth persists the signed-in session on that browser. Logging out or clearing browser data requires signing in again.
+## Deployment
+In repository Settings > Pages, choose GitHub Actions as the source. Pushes to `main` run JavaScript syntax and manifest checks, then deploy the static frontend.
 
-## GitHub Pages deployment
-In repository Settings > Pages, choose GitHub Actions as the source. The workflow in .github/workflows/deploy.yml deploys the root folder on pushes to main. Expected URL:
-https://king0878artin-byte.github.io/LuxChat/
+Expected URL: https://king0878artin-byte.github.io/LuxChat/
 
-## Local preview
-Serve the folder over HTTP (not file://), for example: python -m http.server 8000.
+## Important limitations
+This is an actively developed MVP, not yet a full Telegram/Bale replacement. It does not yet include voice/video calls, end-to-end encryption, push notifications, message forwarding, advanced moderation/reporting, account recovery flows, large-scale abuse prevention, or comprehensive automated database/RLS tests. Do not use it for sensitive conversations until a security review and real Supabase integration tests are completed.
 
-## Production readiness
-Before inviting real users, configure verified phone sign-up, abuse/rate limits, account recovery, moderation/reporting, backup and retention policies, attachment scanning, and audit the RLS policies. Do not treat this MVP as a fully production-hardened messenger.
+Phone-number sign-up may require SMS provider setup and can incur provider costs. For public profile discovery, LuxChat exposes only display name, username, bio and avatar through its search RPC; phone numbers remain private to the account owner.
