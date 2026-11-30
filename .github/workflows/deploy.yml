@@ -37,4 +37,5 @@ jobs:
           path: .
       - name: Deploy
         id: deployment
+        if: github.ref == 'refs/heads/main'
         uses: actions/deploy-pages@v4
