@@ -111,7 +111,7 @@ alter table public.message_reactions enable row level security;
 drop policy if exists "profile owner reads own" on public.profiles;
 drop policy if exists "profile owner updates own" on public.profiles;
 drop policy if exists "authenticated reads profiles" on public.profiles;
-create policy "authenticated reads profiles" on public.profiles for select to authenticated using(true);
+create policy "profile owner reads own" on public.profiles for select to authenticated using(id=(select auth.uid()));
 create policy "profile owner updates own" on public.profiles for update to authenticated using(id=(select auth.uid())) with check(id=(select auth.uid()));
 
 drop policy if exists "members read conversations" on public.conversations;
@@ -254,7 +254,7 @@ as $$
 declare cid uuid;
 begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
- select id into cid from public.conversations where invite_code=trim(p_code) and visibility='private' and type in ('group','channel');
+ select id into cid from public.conversations where invite_code=trim(p_code) and type in ('group','channel');
  if cid is null then raise exception 'Invite link is invalid or expired'; end if;
  insert into public.conversation_members(conversation_id,user_id,role) values(cid,auth.uid(),'member') on conflict do nothing;
  return cid;
