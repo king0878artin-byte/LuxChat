@@ -7,7 +7,7 @@ export function createLuxChatClient(config) {
     throw new Error("Complete the Appwrite endpoint, project ID and database ID first.");
   }
   const client = new Client()
-    .setEndpoint(config.endpoint.replace(/\\/$/, ""))
+    .setEndpoint(config.endpoint.replace(/\/$/, ""))
     .setProject(config.projectId);
   const tables = new TablesDB(client);
   const databases = {
