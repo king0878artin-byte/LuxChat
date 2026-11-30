@@ -1,67 +1,151 @@
-# LuxChat Appwrite setup (migration branch)
+# LuxChat — Appwrite TablesDB setup
 
-This branch replaces the Supabase browser client with Appwrite. The production `main` branch is not changed. Before using the app, create the database schema below in Appwrite Console.
+This branch uses **Appwrite TablesDB**, which is available in the current project plan. It no longer requires DocumentsDB. The production `main` branch remains unchanged.
 
-## Project connection
-- Endpoint: `https://fra.cloud.appwrite.io/v1`
-- Project ID: copy from Project Overview (do not use an API key)
+## 1. Create the database
+
+In Appwrite Console → Databases → Create database:
+- Choose **TablesDB**
+- Name: `luxchat`
 - Database ID: `luxchat`
 
-In LuxChat → Backend configuration, enter the endpoint, Project ID, database ID, collection IDs and bucket ID.
+## 2. Create these four tables
 
-## Database collections
-Create database ID `luxchat`, then enable **Document Security** for every collection. Use the exact IDs and attributes.
+For every table:
+- Use the exact Table ID below.
+- Enable **Row security** in Table → Settings.
+- Grant table-level **Create → Users**.
+- Do NOT grant table-level Read, Update, or Delete to Users/Any on private tables. Table-level Read exposes every row in that table, not just rows the user owns.
+- The app assigns row permissions when it creates rows.
 
-### profiles
-ID: `profiles`
-- `userId`: string, required, 36
-- `username`: string, required, 30
-- `displayName`: string, required, 50
-- `bio`: string, optional, 160
-- `avatarFileId`: string, optional, 64
-- `createdAt`: datetime, required
-Indexes: unique `userId`; unique `username`; fulltext `username`; fulltext `displayName`.
-Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. Each profile document is readable publicly and writable only by its owner. Do not add private data to profiles.
+### Table: profiles
+Table ID: `profiles`
 
-### conversations
-ID: `conversations`
-- `type`: string, required, 16
-- `title`: string, optional, 60
-- `description`: string, optional, 300
-- `visibility`: string, required, 12
-- `ownerId`: string, required, 36
-- `inviteCode`: string, optional, 40
-- `directKey`: string, optional, 80
-- `createdAt`: datetime, required
-Indexes: unique `inviteCode`; unique `directKey`; `visibility`; fulltext `title`; `ownerId`.
-Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. The app creates per-document read permissions for direct-chat participants and public read permission for public community metadata.
+| Column key | Type | Required | Notes |
+|---|---|---:|---|
+| userId | varchar | Yes | Size 36 |
+| username | varchar | Yes | Size 30 |
+| displayName | varchar | Yes | Size 50 |
+| bio | text | No | |
+| avatarFileId | varchar | No | Size 36 |
+| createdAt | datetime | Yes | |
 
-### members
-ID: `members`
-- `conversationId`: string, required, 36
-- `userId`: string, required, 36
-- `role`: string, required, 12
-- `joinedAt`: datetime, required
-Indexes: unique `conversationId` + `userId`; `userId`; `conversationId`.
-Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. App currently grants each member access to their own membership document only.
+Indexes:
+- Unique index on `username`
+- Key index on `userId`
+- Fulltext index on `displayName` (optional; used for display-name search)
 
-### messages
-ID: `messages`
-- `conversationId`: string, required, 36
-- `senderId`: string, required, 36
-- `body`: string, optional, 10000
-- `attachmentFileId`: string, optional, 64
-- `attachmentName`: string, optional, 255
-- `replyTo`: string, optional, 36
-- `editedAt`: datetime, optional
-- `createdAt`: datetime, required
-Indexes: `conversationId` + `createdAt`.
-Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security.
+Table permissions:
+- Read: Any (profiles are public and must contain only public profile information)
+- Create: Users
+- Update/Delete: none at table level
+- Row security: ON
 
-## Storage
-Create a private bucket with ID `chat-files`. Enable file security. Do not grant public read. Collection-level file create permissions may be set to Users; each uploaded file receives per-user permissions in this initial client implementation.
+### Table: conversations
+Table ID: `conversations`
 
-## Critical security and feature limitations
-This is a functional migration foundation, not a fully production-ready Telegram/Bale replacement yet. The current browser-only implementation does not securely implement group membership administration, member-wide message/file permissions, robust invite acceptance, message delivery/read receipts, push notifications, end-to-end encryption, voice/video calls, or anti-abuse controls. Public profile reads expose profile documents, so do not store sensitive data in them. A server-side Appwrite Function is required before exposing public signup and community joins to untrusted users, because client code cannot safely enforce all membership/role rules by itself.
+| Column key | Type | Required | Notes |
+|---|---|---:|---|
+| type | varchar | Yes | Size 16; direct/group/channel |
+| title | varchar | No | Size 60 |
+| description | text | No | |
+| visibility | varchar | Yes | Size 12; public/private |
+| ownerId | varchar | Yes | Size 36 |
+| inviteCode | varchar | Yes | Size 36 |
+| directKey | varchar | Yes | Size 80 |
+| participantIds | text | Yes | JSON array encoded as text |
+| createdAt | datetime | Yes | |
 
-Do not enter an Appwrite API key into the website. Do not migrate real user data until server-side authorization and two-account tests are complete.
+Indexes:
+- Unique index on `inviteCode`
+- Unique index on `directKey`
+- Key index on `visibility`
+- Fulltext index on `title`
+- Key index on `ownerId`
+
+Table permissions:
+- Create: Users
+- Read/Update/Delete: none at table level
+- Row security: ON
+
+### Table: members
+Table ID: `members`
+
+| Column key | Type | Required | Notes |
+|---|---|---:|---|
+| conversationId | varchar | Yes | Size 36 |
+| userId | varchar | Yes | Size 36 |
+| role | varchar | Yes | Size 12; owner/member |
+| joinedAt | datetime | Yes | |
+
+Indexes:
+- Unique compound index on `conversationId` + `userId`
+- Key index on `userId`
+- Key index on `conversationId`
+
+Table permissions:
+- Create: Users
+- Read/Update/Delete: none at table level
+- Row security: ON
+
+### Table: messages
+Table ID: `messages`
+
+| Column key | Type | Required | Notes |
+|---|---|---:|---|
+| conversationId | varchar | Yes | Size 36 |
+| senderId | varchar | Yes | Size 36 |
+| body | text | No | |
+| attachmentFileId | varchar | No | Size 36 |
+| attachmentName | varchar | No | Size 255 |
+| replyTo | varchar | No | Size 36 |
+| editedAt | datetime | No | Leave empty until edited |
+| createdAt | datetime | Yes | |
+
+Indexes:
+- Compound key index on `conversationId` + `createdAt`
+
+Table permissions:
+- Create: Users
+- Read/Update/Delete: none at table level
+- Row security: ON
+
+## 3. Storage bucket
+
+Create a bucket:
+- Name: `LuxChat files`
+- Bucket ID: `chat-files`
+- File security: ON
+- Create: Users
+- Do not grant public Read/Update/Delete
+
+## 4. Connect the web app
+
+In LuxChat → Backend settings:
+- Endpoint: `https://fra.cloud.appwrite.io/v1`
+- Project ID: copy the Project ID from Appwrite → Project Overview
+- Database ID: `luxchat`
+- Profiles table: `profiles`
+- Conversations table: `conversations`
+- Members table: `members`
+- Messages table: `messages`
+- Storage bucket: `chat-files`
+
+Never paste an API key, secret, or password into the frontend or GitHub.
+
+## Important — required server-side API before real use
+
+The browser data layer has been migrated to TablesDB. However, Appwrite's List Rows endpoint requires table-level Read permission. Giving that permission to a private table would expose every row in that table, including private conversations and messages. Therefore, **do not enable table-level Read on conversations, members, or messages just to make the current UI load**.
+
+A secure Appwrite Function is still required to list only the conversations/messages the signed-in user is allowed to see, and to validate community joins and message creation. Until that Function is deployed and the frontend is wired to it, the app is a migration build and is not yet ready for multi-user use. Public profile lookup is the only public table read in this initial schema.
+
+## Current implementation status
+
+- TablesDB SDK adapter and realtime table-row channel: implemented in this branch.
+- Email/password authentication and browser session: implemented.
+- Profile rows, direct conversation/message/file code: migrated, but protected list/query flows still need the server Function described above.
+- Secure group/channel joins, invite links, role enforcement, and moderation: not complete.
+- Voice/video calls, end-to-end encryption, push notifications, message forwarding, read receipts, account recovery UX, and production abuse controls: not complete.
+- Appwrite project schema has not been created or tested by this repository.
+
+Do not use real or sensitive conversations until server-side authorization and two-account tests are complete.
