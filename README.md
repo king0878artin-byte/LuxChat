@@ -1,39 +1,40 @@
 # LuxChat
 
-LuxChat is a responsive, installable web messenger frontend hosted on GitHub Pages. This branch migrates the browser app from Supabase to Appwrite Cloud.
+LuxChat is a responsive, installable web messenger frontend hosted on GitHub Pages. This migration branch uses Appwrite Cloud with **TablesDB** and email/password authentication.
 
-## Appwrite migration branch
+## Current branch
 
-The current migration branch includes:
-- Email/password account registration and sign-in using Appwrite Account
-- Persistent browser sessions and logout
-- Profile creation and public username/display-name records
-- Direct conversation creation by username
-- Realtime message updates using Appwrite Realtime
-- Text message send, edit and delete
-- Private file upload and download links
-- Initial group/channel creation and public community discovery UI
+Branch: `appwrite-migration`
+
+The production `main` branch is intentionally unchanged. This branch is not deployed to the live Pages site.
+
+## Included foundation
+
+- Email/password registration and sign-in
+- Persistent browser session and logout
+- Public profile records with usernames
+- TablesDB row CRUD adapter and Realtime table-row subscription
+- Initial direct-chat, group/channel, message and attachment UI
 - Responsive PWA frontend
 
-## Required setup
+## Setup
 
-Follow [APPWRITE_SETUP.md](./APPWRITE_SETUP.md) to create the Appwrite database, collections, indexes, document-security settings and storage bucket. Then open the app's Backend configuration and enter:
-- Endpoint: `https://fra.cloud.appwrite.io/v1`
-- Project ID: the exact ID shown in Appwrite Project Overview
-- Database ID: `luxchat`
-- Collection IDs: `profiles`, `conversations`, `members`, `messages`
-- Bucket ID: `chat-files`
+Follow [APPWRITE_SETUP.md](./APPWRITE_SETUP.md) exactly to create the TablesDB database, four tables, columns, indexes, row security, and Storage bucket.
 
-Never enter an Appwrite API key or secret into browser code. Do not commit credentials to GitHub.
+Appwrite endpoint: `https://fra.cloud.appwrite.io/v1`
 
-## Important status — not production-ready
+Database ID: `luxchat`
 
-This is **not yet a complete or production-ready messenger**. The Appwrite project and schema have not been provisioned or tested from this repository. The current browser-only community flow does not yet securely update membership permissions across all group members; private invite acceptance and public group joining require an Appwrite server Function. Message/file permissions for group conversations, moderation/roles, and two-account integration tests are still outstanding. Do not use real or sensitive conversations until these are implemented and tested.
+Table IDs: `profiles`, `conversations`, `members`, `messages`
 
-Not included yet: end-to-end encryption, voice/video calls, push notifications, message forwarding, read receipts, account recovery UX, advanced moderation/reporting, abuse prevention, and large-scale reliability tests.
+Bucket ID: `chat-files`
 
-## Deployment and safety
+Use the Project ID shown in Appwrite Project Overview. Never put an API key or secret in browser code.
 
-The migration branch runs JavaScript syntax checks in GitHub Actions but does not deploy to the live Pages site. The production `main` branch remains unchanged until the migration is fully configured and reviewed. After successful verification, merge the migration branch deliberately.
+## Security / readiness
 
-Expected Pages URL after a later production merge: https://king0878artin-byte.github.io/LuxChat/
+**This is not yet a production-ready messenger.** Appwrite List Rows requires table-level Read permission. Granting it to private tables would expose every row, so the current UI's protected list/search flows need a server-side Appwrite Function before multi-user use. Secure membership, invite acceptance, server-validated message creation, group/channel roles, and two-account integration tests are still pending.
+
+Not included yet: end-to-end encryption, voice/video calls, push notifications, forwarding, read receipts, account recovery UX, advanced moderation/reporting, anti-abuse controls, and large-scale reliability tests.
+
+Do not use real or sensitive conversations until the server-side authorization layer is complete and tested.
