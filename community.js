@@ -49,6 +49,6 @@ else {
   if(!await current())return;const w=dialog("Find people",'<label>Search by name or username<input id="lcPeople" placeholder="Enter at least two characters…"></label><div id="lcPeopleResults" class="lc-result-list lc-muted">Search LuxChat users.</div>');
   $("#lcPeople").oninput=async()=>{const q=$("#lcPeople").value.trim();if(q.length<2){$("#lcPeopleResults").textContent="Enter at least two characters.";return}const r=await db.rpc("search_profiles",{p_query:q});if(r.error){$("#lcPeopleResults").textContent=r.error.message;return}const rows=(r.data||[]).filter(x=>x.id!==session.user.id);$("#lcPeopleResults").innerHTML=rows.length?rows.map(x=>'<div class="lc-row"><div><strong>'+esc(x.display_name)+'</strong><small>@'+esc(x.username)+'</small><p>'+esc(x.bio||"")+'</p></div><button class="lc-secondary" data-dm="'+x.id+'">Message</button></div>').join(""):"No users found.";w.querySelectorAll("[data-dm]").forEach(b=>b.onclick=async()=>{const d=await db.rpc("create_direct_conversation_by_user",{p_user_id:b.dataset.dm});if(d.error)return notify(d.error.message);w.remove();await refresh()})};
  }
- db.auth.onAuthStateChange(()=>setTimeout(inject,300));
+ db.auth.onAuthStateChange((event,nextSession)=>{session=nextSession;setTimeout(inject,300)});
  window.addEventListener("load",async()=>{await current();inject();const code=new URLSearchParams(location.search).get("invite");if(code)await joinInvite(code);const observer=new MutationObserver(inject);observer.observe(document.body,{childList:true,subtree:true})});
 }
