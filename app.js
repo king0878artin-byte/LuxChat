@@ -3,7 +3,7 @@ import { Client, Account, TablesDB, Storage, ID, Query, Permission, Role } from 
 const STORE="luxchat_appwrite_config";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const initials=s=>(s||"U").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+const initials=s=>(s||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
 const DEFAULTS={endpoint:"https://fra.cloud.appwrite.io/v1",projectId:"",databaseId:"luxchat",profilesCollection:"profiles",conversationsCollection:"conversations",membersCollection:"members",messagesCollection:"messages",filesBucket:"chat-files"};
 let cfg=loadConfig(),client,account,tables,db,storage,user=null,active=null,chatDocs=[],memberDocs=[],messageDocs=[],subscription=null,filter="all";
 function loadConfig(){try{return {...DEFAULTS,...JSON.parse(localStorage.getItem(STORE)||"{}")}}catch{return {...DEFAULTS}}}
