@@ -21,7 +21,7 @@ ID: `profiles`
 - `avatarFileId`: string, optional, 64
 - `createdAt`: datetime, required
 Indexes: unique `userId`; unique `username`; fulltext `username`; fulltext `displayName`.
-Permissions: collection-level Read = Any, Create = Users, Update = Users, Delete = Users. Enable document security. App code assigns per-profile read/update/delete permissions.
+Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. Each profile document is readable publicly and writable only by its owner. Do not add private data to profiles.
 
 ### conversations
 ID: `conversations`
@@ -34,7 +34,7 @@ ID: `conversations`
 - `directKey`: string, optional, 80
 - `createdAt`: datetime, required
 Indexes: unique `inviteCode`; unique `directKey`; `visibility`; fulltext `title`; `ownerId`.
-Permissions: collection-level Create = Users. Do not grant collection-level Read, Update or Delete. Enable document security. The app creates per-document read permissions for conversation participants and public read permission for public communities.
+Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. The app creates per-document read permissions for direct-chat participants and public read permission for public community metadata.
 
 ### members
 ID: `members`
@@ -43,7 +43,7 @@ ID: `members`
 - `role`: string, required, 12
 - `joinedAt`: datetime, required
 Indexes: unique `conversationId` + `userId`; `userId`; `conversationId`.
-Permissions: collection-level Create = Users. Do not grant collection-level Read, Update or Delete. Enable document security. App currently grants each member access to their own membership document only.
+Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security. App currently grants each member access to their own membership document only.
 
 ### messages
 ID: `messages`
@@ -56,7 +56,7 @@ ID: `messages`
 - `editedAt`: datetime, optional
 - `createdAt`: datetime, required
 Indexes: `conversationId` + `createdAt`.
-Permissions: collection-level Create = Users. Do not grant collection-level Read, Update or Delete. Enable document security.
+Permissions: collection-level Create = Users only. Leave collection-level Read, Update and Delete unset. Enable document security.
 
 ## Storage
 Create a private bucket with ID `chat-files`. Enable file security. Do not grant public read. Collection-level file create permissions may be set to Users; each uploaded file receives per-user permissions in this initial client implementation.
