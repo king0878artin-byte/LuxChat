@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check community.js"
+    "check": "node --check app.js && node --check community.js && node --check appwrite-client.js"
   }
 }
