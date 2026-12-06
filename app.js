@@ -6,7 +6,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const initials=s=>(s||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
 const DEFAULTS={endpoint:"https://fra.cloud.appwrite.io/v1",projectId:"6b0db586002b14baef19",databaseId:"6b0db98e002e8c5d96f4",profilesCollection:"6b0db9be003b1e0caba8",conversationsCollection:"conversations",membersCollection:"members",messagesCollection:"messages",filesBucket:"chat-files"};
 let cfg=loadConfig(),client,account,tables,db,storage,functionsApi,user=null,active=null,chatDocs=[],memberDocs=[],messageDocs=[],subscription=null,filter="all";
-function loadConfig(){try{return {...DEFAULTS,...JSON.parse(localStorage.getItem(STORE)||"{}")}}catch{return {...DEFAULTS}}}
+function loadConfig(){try{const saved=JSON.parse(localStorage.getItem(STORE)||"{}");if(!saved.projectId||saved.projectId===DEFAULTS.projectId){saved.projectId=DEFAULTS.projectId;saved.databaseId=DEFAULTS.databaseId;saved.profilesCollection=DEFAULTS.profilesCollection}return {...DEFAULTS,...saved}}catch{return {...DEFAULTS}}}
 function toast(s){const n=$("notice");if(!n)return; n.textContent=s;n.classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.add("hidden"),4200)}
 function initClient(){if(!cfg.projectId||!cfg.databaseId)return false;client=new Client().setEndpoint(cfg.endpoint).setProject(cfg.projectId);account=new Account(client);tables=new TablesDB(client);storage=new Storage(client);functionsApi=new Functions(client);db={
  getDocument:(databaseId,tableId,rowId)=>tables.getRow({databaseId,tableId,rowId}),
