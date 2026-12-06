@@ -17,7 +17,7 @@ function initClient(){if(!cfg.projectId||!cfg.databaseId)return false;client=new
 };return true}
 const col=id=>id;
 async function api(action,payload={}) {
- const execution=await functionsApi.createExecution({functionId:"luxchat-api",body:JSON.stringify({action,...payload}),async:false});
+ const jwt=await account.createJWT();const execution=await functionsApi.createExecution({functionId:"luxchat-api",body:JSON.stringify({action,...payload}),async:false,headers:{"x-appwrite-user-jwt":jwt.jwt}});
  let result={};try{result=JSON.parse(execution.responseBody||"{}")}catch{throw new Error("The LuxChat API returned an invalid response.")}
  if(execution.responseStatusCode>=400||!result.ok)throw new Error(result.error||("API request failed ("+execution.responseStatusCode+")."));
  return result.data;
