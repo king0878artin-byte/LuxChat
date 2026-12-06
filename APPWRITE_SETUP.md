@@ -137,13 +137,13 @@ Never paste an API key, secret, or password into the frontend or GitHub.
 
 The browser data layer has been migrated to TablesDB. However, Appwrite's List Rows endpoint requires table-level Read permission. Giving that permission to a private table would expose every row in that table, including private conversations and messages. Therefore, **do not enable table-level Read on conversations, members, or messages just to make the current UI load**.
 
-A secure Appwrite Function is still required to list only the conversations/messages the signed-in user is allowed to see, and to validate community joins and message creation. Until that Function is deployed and the frontend is wired to it, the app is a migration build and is not yet ready for multi-user use. Public profile lookup is the only public table read in this initial schema.
+The authenticated Appwrite Function `luxchat-api` is now deployed (Node.js 22; deployment ID `6b158011cd35b80b8796`). It validates the signed-in user's JWT and uses a scoped per-execution API key for private table access. The frontend routes profile setup, username lookup, private-chat creation, chat loading, message loading, sending, editing, and deletion through this Function. Private messages are granted row-level read access only to conversation participants. Public profile lookup is the only public table read in this initial schema.
 
 ## Current implementation status
 
 - TablesDB SDK adapter and realtime table-row channel: implemented in this branch.
 - Email/password authentication and browser session: implemented.
-- Profile rows, direct conversation/message/file code: migrated, but protected list/query flows still need the server Function described above.
+- Private messaging API: deployed; authenticated user JWT is required. The unauthenticated execution test returned HTTP 401 as expected. Actual two-account send/receive testing is still pending.
 - Secure group/channel joins, invite links, role enforcement, and moderation: not complete.
 - Voice/video calls, end-to-end encryption, push notifications, message forwarding, read receipts, account recovery UX, and production abuse controls: not complete.
 - Appwrite project schema has not been created or tested by this repository.
