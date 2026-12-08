@@ -1,20 +1,26 @@
-import { Client, Account, TablesDB, Query, ID, Permission, Role } from "node-appwrite";
+import { Client, Account, TablesDB, Storage, Query, ID, Permission, Role } from "node-appwrite";
 
 const DB = "6b0db98e002e8c5d96f4";
 const PROFILES = "6b0db9be003b1e0caba8";
 const CONVERSATIONS = "conversations";
 const MEMBERS = "members";
 const MESSAGES = "messages";
+const SUBSCRIPTIONS = "subscriptions";
+const UPLOAD_USAGE = "upload_usage";
+const FILE_BUCKET = "chat-files";
+const FREE_DAILY_UPLOADS = 30;
+const PRO_DAILY_UPLOADS = 50;
+const FREE_MAX_FILE_BYTES = 200 * 1024 * 1024;
+const PRO_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024; // Appwrite's per-file maximum.
 
 const unique = values => [...new Set(values.filter(Boolean))];
 const parseParticipants = value => {
   try { return Array.isArray(value) ? value : JSON.parse(value || "[]"); }
   catch { return []; }
 };
-const permissionsFor = ids => unique(ids).flatMap(id => [
-  Permission.read(Role.user(id))
-]);
+const permissionsFor = ids => unique(ids).map(id => Permission.read(Role.user(id)));
 const fail = (res, status, message) => res.json({ ok: false, error: message }, status);
+const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export default async ({ req, res, log, error }) => {
   if (req.method === "OPTIONS") return res.empty();
@@ -29,6 +35,7 @@ export default async ({ req, res, log, error }) => {
     const me = await new Account(authClient).get();
     const adminClient = new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey);
     const tables = new TablesDB(adminClient);
+    const storage = new Storage(adminClient);
 
     const input = req.bodyJson || (req.bodyRaw ? JSON.parse(req.bodyRaw) : {});
     const action = input.action;
@@ -36,6 +43,8 @@ export default async ({ req, res, log, error }) => {
     const listRows = async (tableId, queries) => (await tables.listRows({ databaseId: DB, tableId, queries })).rows || [];
     const createRow = (tableId, data, permissions, rowId = ID.unique()) =>
       tables.createRow({ databaseId: DB, tableId, rowId, data, permissions });
+    const updateRow = (tableId, rowId, data) =>
+      tables.updateRow({ databaseId: DB, tableId, rowId, data });
     const memberRows = () => listRows(MEMBERS, [Query.equal("userId", me.$id), Query.limit(100)]);
     const requireMember = async conversationId => {
       const rows = await listRows(MEMBERS, [
@@ -56,6 +65,46 @@ export default async ({ req, res, log, error }) => {
       return createRow(MEMBERS, {
         conversationId, userId, role, joinedAt: new Date().toISOString()
       }, [Permission.read(Role.user(userId)), Permission.update(Role.user(userId)), Permission.delete(Role.user(userId))]);
+    };
+    const getPlan = async () => {
+      const rows = await listRows(SUBSCRIPTIONS, [Query.equal("userId", me.$id), Query.limit(1)]);
+      const row = rows[0];
+      const activePro = Boolean(
+        row &&
+        row.plan === "pro" &&
+        row.status === "active" &&
+        row.expiresAt &&
+        Date.parse(row.expiresAt) > Date.now()
+      );
+      return {
+        plan: activePro ? "pro" : "free",
+        billingPeriod: activePro ? row.billingPeriod : "free",
+        expiresAt: activePro ? row.expiresAt : null,
+        dailyLimit: activePro ? PRO_DAILY_UPLOADS : FREE_DAILY_UPLOADS,
+        maxFileBytes: activePro ? PRO_MAX_FILE_BYTES : FREE_MAX_FILE_BYTES
+      };
+    };
+    const getUsage = async (date = todayUTC()) => {
+      const rows = await listRows(UPLOAD_USAGE, [
+        Query.equal("userId", me.$id),
+        Query.equal("usageDate", date),
+        Query.limit(100)
+      ]);
+      const now = Date.now();
+      let used = 0;
+      for (const row of rows) {
+        if (row.status === "completed") {
+          used++;
+        } else if (row.status === "reserved") {
+          // A reservation left behind by a closed tab should not block the user all day.
+          if (now - Date.parse(row.createdAt) > 10 * 60 * 1000) {
+            await updateRow(UPLOAD_USAGE, row.$id, { status: "cancelled" }).catch(() => {});
+          } else {
+            used++;
+          }
+        }
+      }
+      return used;
     };
 
     let data;
@@ -91,6 +140,94 @@ export default async ({ req, res, log, error }) => {
             bio: String(input.bio ?? current.bio ?? "").trim().slice(0, 2000)
           }
         });
+        break;
+      }
+      case "subscription.status": {
+        const plan = await getPlan();
+        const used = await getUsage();
+        data = { ...plan, used, remaining: Math.max(0, plan.dailyLimit - used), usageDate: todayUTC() };
+        break;
+      }
+      case "upload.authorize": {
+        const conversationId = String(input.conversationId || "");
+        await requireMember(conversationId);
+        const conversation = await getRow(CONVERSATIONS, conversationId);
+        const participants = unique(parseParticipants(conversation.participantIds));
+        if (!participants.includes(me.$id)) throw Object.assign(new Error("Conversation access denied."), { status: 403 });
+        const fileSize = Number(input.fileSize);
+        if (!Number.isSafeInteger(fileSize) || fileSize <= 0) throw Object.assign(new Error("Invalid file size."), { status: 400 });
+        const plan = await getPlan();
+        if (fileSize > plan.maxFileBytes) {
+          const cap = plan.plan === "pro" ? "5 GB" : "200 MB";
+          throw Object.assign(new Error("Your plan allows files up to " + cap + "."), { status: 413 });
+        }
+        const used = await getUsage();
+        if (used >= plan.dailyLimit) {
+          throw Object.assign(new Error("You've reached today's " + plan.dailyLimit + "-file limit. The limit resets at 00:00 UTC."), { status: 429 });
+        }
+        const reservation = await createRow(UPLOAD_USAGE, {
+          userId: me.$id,
+          usageDate: todayUTC(),
+          conversationId,
+          fileSize,
+          fileName: String(input.fileName || "file").slice(0, 255),
+          fileId: "",
+          status: "reserved",
+          createdAt: new Date().toISOString()
+        }, []);
+        data = { reservationId: reservation.$id, ...plan, used: used + 1, remaining: Math.max(0, plan.dailyLimit - used - 1) };
+        break;
+      }
+      case "upload.complete": {
+        const reservationId = String(input.reservationId || "");
+        const fileId = String(input.fileId || "");
+        if (!reservationId || !fileId) throw Object.assign(new Error("Upload confirmation is incomplete."), { status: 400 });
+        const reservation = await getRow(UPLOAD_USAGE, reservationId);
+        if (reservation.userId !== me.$id || reservation.status !== "reserved") {
+          throw Object.assign(new Error("Upload reservation is invalid or expired."), { status: 403 });
+        }
+        const conversationId = reservation.conversationId;
+        await requireMember(conversationId);
+        const conversation = await getRow(CONVERSATIONS, conversationId);
+        const participants = unique(parseParticipants(conversation.participantIds));
+        if (!participants.includes(me.$id)) throw Object.assign(new Error("Conversation access denied."), { status: 403 });
+        const plan = await getPlan();
+        if (Number(reservation.fileSize) > plan.maxFileBytes) {
+          throw Object.assign(new Error("Your current plan does not allow this file size."), { status: 413 });
+        }
+        const file = await storage.getFile({ bucketId: FILE_BUCKET, fileId });
+        if (Number(file.sizeOriginal) !== Number(reservation.fileSize)) {
+          throw Object.assign(new Error("The uploaded file does not match the authorized file size."), { status: 400 });
+        }
+        const userReadPermission = Permission.read(Role.user(me.$id));
+        if (!(file.$permissions || []).includes(userReadPermission)) {
+          throw Object.assign(new Error("The uploaded file does not have the expected private permissions."), { status: 403 });
+        }
+        const message = await createRow(MESSAGES, {
+          conversationId,
+          senderId: me.$id,
+          body: "",
+          attachmentFileId: file.$id,
+          attachmentName: String(file.name || reservation.fileName || "Attachment").slice(0, 255),
+          replyTo: "",
+          createdAt: new Date().toISOString()
+        }, [
+          ...permissionsFor(participants),
+          Permission.update(Role.user(me.$id)),
+          Permission.delete(Role.user(me.$id))
+        ]);
+        await updateRow(UPLOAD_USAGE, reservationId, { status: "completed", fileId: file.$id });
+        const used = await getUsage();
+        data = { message, plan: plan.plan, used, dailyLimit: plan.dailyLimit, remaining: Math.max(0, plan.dailyLimit - used) };
+        break;
+      }
+      case "upload.cancel": {
+        const reservationId = String(input.reservationId || "");
+        if (!reservationId) throw Object.assign(new Error("Reservation ID is required."), { status: 400 });
+        const reservation = await getRow(UPLOAD_USAGE, reservationId);
+        if (reservation.userId !== me.$id) throw Object.assign(new Error("Upload reservation access denied."), { status: 403 });
+        if (reservation.status === "reserved") await updateRow(UPLOAD_USAGE, reservationId, { status: "cancelled" });
+        data = { cancelled: true };
         break;
       }
       case "chats.list": {
