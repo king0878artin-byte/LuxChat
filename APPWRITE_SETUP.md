@@ -149,3 +149,22 @@ The authenticated Appwrite Function `luxchat-api` is now deployed (Node.js 22; d
 - Appwrite project schema has not been created or tested by this repository.
 
 Do not use real or sensitive conversations until server-side authorization and two-account tests are complete.
+
+
+## 5. Subscription plans and file uploads
+
+The application starts every signed-in user on **Free (lifetime)**. The server manages plan state; the browser cannot grant Pro access.
+
+Private TablesDB tables are created in the connected project:
+- `subscriptions`: one server-managed plan record per user. A Pro record is considered active only when its status is `active` and its `expiresAt` is in the future.
+- `upload_usage`: server-created reservations and completed file uploads, indexed by `userId` and `usageDate`.
+
+The Function exposes `subscription.status`, `upload.authorize`, `upload.complete`, and `upload.cancel`. Uploads are authorized before the browser uploads the file, and the Function creates the message row only after it verifies the uploaded file and reservation.
+
+Daily limits:
+- Free: 30 images/files per UTC day.
+- Pro: 50 images/files per UTC day.
+
+**Current storage-provider limit:** this Appwrite project rejected bucket limits above 50,000,000 bytes. Therefore the currently configured maximum is 50,000,000 bytes (about 50 MB) per file for both plans. The requested 200 MB Free and 5 GB/“unlimited” Pro limits are not active until the hosting quota is increased. Appwrite's own hard ceiling also means truly unlimited per-file size cannot be promised.
+
+Displayed prices are 70,000 toman monthly and 740,000 toman yearly (with 840,000 shown as the previous price). Purchase buttons remain disabled. No payment is collected and no Pro status is granted from a browser action. A parent/legal guardian must first arrange a compliant merchant account and official Shaparak integration; only a verified server-to-server payment callback should activate a time-limited Pro subscription. Never store card numbers, CVV, PIN, or merchant secrets in the frontend or Git repository.
