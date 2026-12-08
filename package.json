@@ -8,7 +8,7 @@
     "check": "node --check app.js && node --check community.js && node --check appwrite-client.js && node --check functions/luxchat-api/src/main.js && node --check build.mjs"
   },
   "dependencies": {
-    "appwrite": "17.0.0"
+    "appwrite": "20.0.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
