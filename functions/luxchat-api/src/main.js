@@ -45,7 +45,7 @@ export default async ({ req, res, log, error }) => {
       tables.createRow({ databaseId: DB, tableId, rowId, data, permissions });
     const updateRow = (tableId, rowId, data) =>
       tables.updateRow({ databaseId: DB, tableId, rowId, data });
-    const memberRows = () => listRows(MEMBERS, [Query.equal("userId", me.$id), Query.limit(100)]);
+    const memberRows = () => listRows(MEMBERS, [Query.equal("userId", me.$id), Query.limit(100)]);\n    const requireOwner = () => { if (!process.env.LUXCHAT_OWNER_USER_ID || me.$id !== process.env.LUXCHAT_OWNER_USER_ID) throw Object.assign(new Error("Owner access required."), { status: 403 }); };
     const requireMember = async conversationId => {
       const rows = await listRows(MEMBERS, [
         Query.equal("conversationId", conversationId),
