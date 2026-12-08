@@ -27,7 +27,18 @@ const readPermissionsForUsers=ids=>[...new Set(ids)].map(id=>Permission.read(Rol
 const participantsOf=conversation=>{const value=conversation?.participantIds;if(Array.isArray(value))return value;try{return JSON.parse(value||"[]")}catch{return [user?.$id].filter(Boolean)}};
 function showAuth(mode="login"){$("authScreen").classList.remove("hidden");$("app").classList.add("hidden");$("authForm").dataset.mode=mode;$("authTitle").textContent=mode==="signup"?"Create your LuxChat account":"Welcome back";$("authSubtitle").textContent="Use your email address and password.";$("displayNameField").classList.toggle("hidden",mode!=="signup");$("authSubmit").textContent=mode==="signup"?"Create account":"Sign in";$("authSwitchText").textContent=mode==="signup"?"Already registered?":"New to LuxChat?";$("authSwitch").textContent=mode==="signup"?"Sign in":"Create account"}
 function showSettings(){$("configEndpoint").value=cfg.endpoint;$("configProject").value=cfg.projectId;$("configDatabase").value=cfg.databaseId;$("configProfiles").value=cfg.profilesCollection;$("configConversations").value=cfg.conversationsCollection;$("configMembers").value=cfg.membersCollection;$("configMessages").value=cfg.messagesCollection;$("configBucket").value=cfg.filesBucket;$("configModal").classList.remove("hidden")}
-async function boot(){if(!initClient()){showAuth();showSettings();return}try{const s=await account.getSession("current");user=await account.get();await start()}catch{showAuth()} }
+async function boot(){
+ if(!initClient()){showAuth();showSettings();return}
+ try{
+  await account.getSession("current");
+  user=await account.get();
+  await start();
+ }catch(err){
+  user=null;
+  showAuth("login");
+  if(err?.code && ![401,404].includes(err.code)) toast("Could not restore your sign-in: "+err.message);
+ }
+}
 async function start(){if(!user)return; const pendingInvite=new URLSearchParams(location.search).get("invite"); if(pendingInvite) await joinInvite(pendingInvite); $("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("meName").textContent=user.name||user.email||"My account";$("mePhone").textContent=user.email||"";$("myAvatar").textContent=initials(user.name||user.email);await ensureProfile();await refreshSubscription();await loadChats();subscribeGlobal()}
 async function ensureProfile(){await api("profile.ensure")}
 async function refreshSubscription(){try{planStatus=await api("subscription.status");renderPlanStatus()}catch(e){toast("Could not load subscription: "+e.message)}}
@@ -71,8 +82,47 @@ async function uploadFile(e){
   toast("Upload failed: "+err.message);
  }
 }
-async function logout(){if(subscription){subscription();subscription=null}try{await account.deleteSession("current")}catch{}user=null;active=null;showAuth()}
-$("authForm").onsubmit=async e=>{e.preventDefault();const mode=e.currentTarget.dataset.mode,email=$("email").value.trim().toLowerCase(),password=$("password").value;const btn=$("authSubmit");btn.disabled=true;try{if(mode==="signup"){await account.create(ID.unique(),email,password,$("displayName").value.trim()||"LuxChat User");await account.createEmailPasswordSession(email,password)}else await account.createEmailPasswordSession(email,password);user=await account.get();await start()}catch(err){toast(err.message)}finally{btn.disabled=false}};
+async function logout(){
+ try{
+  await account.deleteSession("current");
+  if(subscription){subscription();subscription=null}
+  user=null;active=null;chatDocs=[];memberDocs=[];messageDocs=[];
+  $("chatList").innerHTML='<div class="empty">Sign in to see your chats.</div>';
+  $("messages").innerHTML="";
+  showAuth("login");
+ }catch(err){
+  toast("Could not sign out on this device: "+err.message);
+ }
+}
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();
+ const mode=e.currentTarget.dataset.mode,email=$("email").value.trim().toLowerCase(),password=$("password").value;
+ const btn=$("authSubmit");btn.disabled=true;
+ try{
+  if(mode==="signup"){
+   await account.create(ID.unique(),email,password,$("displayName").value.trim()||"LuxChat User");
+   await account.createEmailPasswordSession(email,password);
+  }else{
+   // Reuse a valid session for this account instead of creating a duplicate session.
+   let current=null;
+   try{current=await account.get()}catch{}
+   if(current&&String(current.email||"").toLowerCase()===email){
+    user=current;await start();return;
+   }
+   // A browser can hold only one active session in this simple single-account UI.
+   // Other devices keep their own sessions and are not signed out here.
+   if(current) await account.deleteSession("current");
+   await account.createEmailPasswordSession(email,password);
+  }
+  user=await account.get();
+  await start();
+ }catch(err){
+  const msg=err?.type==="user_session_already_exists"
+   ?"This browser already has another account signed in. Sign out first, then sign in with this email."
+   :(err?.message||"Sign-in failed.");
+  toast(msg);
+ }finally{btn.disabled=false}
+};
 $("authSwitch").onclick=()=>showAuth($("authForm").dataset.mode==="signup"?"login":"signup");
 $("configForm").onsubmit=e=>{e.preventDefault();cfg={endpoint:$("configEndpoint").value.trim().replace(/\/$/,""),projectId:$("configProject").value.trim(),databaseId:$("configDatabase").value.trim(),profilesCollection:$("configProfiles").value.trim(),conversationsCollection:$("configConversations").value.trim(),membersCollection:$("configMembers").value.trim(),messagesCollection:$("configMessages").value.trim(),filesBucket:$("configBucket").value.trim()};if(!cfg.endpoint.startsWith("https://")||!cfg.projectId||!cfg.databaseId)return toast("Endpoint, Project ID and Database ID are required.");localStorage.setItem(STORE,JSON.stringify(cfg));location.reload()};
 $("navPlans").onclick=openPlans;$("closePlans").onclick=closePlans;$("plansDone").onclick=closePlans;$("plansModal").addEventListener("click",e=>{if(e.target===$("plansModal"))closePlans()});$("authSettings").onclick=showSettings;$("openConfig").onclick=showSettings;$("navSettings").onclick=showSettings;$("newChat").onclick=createDirect;$("navContacts").onclick=createDirect;$("newGroup").onclick=()=>createCommunity("group");$("navGroups").onclick=()=>createCommunity("group");$("newChannel").onclick=()=>createCommunity("channel");$("navChannels").onclick=()=>createCommunity("channel");$("logout").onclick=logout;$("profileButton").onclick=editProfile;$("inviteButton").onclick=invite;$("discover").onclick=discover;$("composer").onsubmit=send;$("searchInput").oninput=renderChats;$("backMobile").onclick=()=>{$("app").classList.remove("chat-open")};$("attachButton").onclick=()=>$("fileInput").click();$("fileInput").onchange=uploadFile;
