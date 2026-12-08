@@ -10,8 +10,8 @@ const UPLOAD_USAGE = "upload_usage";
 const FILE_BUCKET = "chat-files";
 const FREE_DAILY_UPLOADS = 30;
 const PRO_DAILY_UPLOADS = 50;
-const FREE_MAX_FILE_BYTES = 200 * 1024 * 1024;
-const PRO_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024; // Appwrite's per-file maximum.
+const FREE_MAX_FILE_BYTES = 50_000_000;
+const PRO_MAX_FILE_BYTES = 50_000_000; // Current Appwrite project cap; raise when the plan supports larger files.
 
 const unique = values => [...new Set(values.filter(Boolean))];
 const parseParticipants = value => {
