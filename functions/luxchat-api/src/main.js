@@ -109,6 +109,11 @@ export default async ({ req, res, log, error }) => {
 
     let data;
     switch (action) {
+      case "account.role": {
+        const ownerUserId = process.env.LUXCHAT_OWNER_USER_ID || "";
+        data = { role: ownerUserId && me.$id === ownerUserId ? "owner" : "member", ownerUserId };
+        break;
+      }
       case "profile.ensure": {
         try { data = await getRow(PROFILES, me.$id); }
         catch {
