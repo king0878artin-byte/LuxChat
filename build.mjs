@@ -1,16 +1,16 @@
 import { cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, "dist");
 
 const siteFiles = [
   "index.html",
-  "app.js",
-  "appwrite-client.js",
-  "community.js",
   "styles.css",
+  "community.js",
+  "appwrite-client.js",
   "sw.js",
   "manifest.webmanifest",
   "assets"
@@ -26,4 +26,16 @@ for (const file of siteFiles) {
   });
 }
 
-console.log(`LuxChat static site prepared in dist/ (${siteFiles.length} entries).`);
+await build({
+  entryPoints: [path.join(root, "app.js")],
+  outfile: path.join(output, "app.js"),
+  bundle: true,
+  platform: "browser",
+  format: "esm",
+  target: ["es2020"],
+  minify: true,
+  sourcemap: false,
+  logLevel: "info"
+});
+
+console.log("LuxChat static site prepared in dist/ with bundled Appwrite SDK.");
