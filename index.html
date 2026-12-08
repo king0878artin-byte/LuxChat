@@ -18,7 +18,7 @@
 <div class="auth-switch"><button id="authSettings" class="link" type="button">Appwrite configuration</button></div>
 </form></section>
 <div id="app" class="app hidden">
-<nav class="rail" aria-label="Main navigation"><div class="brand">L</div><button class="nav active" title="Chats">▤</button><button id="navContacts" class="nav" title="New private chat">♙</button><button id="navGroups" class="nav" title="Groups">♧</button><button id="navChannels" class="nav" title="Channels">▣</button><div class="rail-spacer"></div><button id="navSettings" class="nav" title="Settings">⚙</button></nav>
+<nav class="rail" aria-label="Main navigation"><div class="brand">L</div><button class="nav active" title="Chats">▤</button><button id="navContacts" class="nav" title="New private chat">♙</button><button id="navGroups" class="nav" title="Groups">♧</button><button id="navChannels" class="nav" title="Channels">▣</button><button id="navPlans" class="nav" title="Subscriptions">◇</button><div class="rail-spacer"></div><button id="navSettings" class="nav" title="Settings">⚙</button></nav>
 <aside class="sidebar"><div class="side-head"><div class="top"><h1>Messages</h1><div class="actions"><button id="newChat" class="icon" title="New chat">＋</button><button id="newGroup" class="icon" title="New group">♧</button><button id="newChannel" class="icon" title="New channel">▣</button><button id="discover" class="icon" title="Discover public communities">⌕</button></div></div><label class="search">⌕ <input id="searchInput" placeholder="Search conversations…" autocomplete="off"></label></div>
 <div class="tabs"><button class="tab active" data-filter="all">All</button><button class="tab" data-filter="direct">Private</button><button class="tab" data-filter="group">Groups</button><button class="tab" data-filter="channel">Channels</button></div>
 <div id="chatList" class="chat-list"><div class="empty">Loading chats…</div></div>
@@ -31,5 +31,30 @@
 <label class="field"><span>Appwrite endpoint</span><input id="configEndpoint" type="url" required></label><label class="field"><span>Project ID</span><input id="configProject" required></label><label class="field"><span>Database ID</span><input id="configDatabase" required></label>
 <label class="field"><span>Profiles table ID</span><input id="configProfiles" required></label><label class="field"><span>Conversations table ID</span><input id="configConversations" required></label><label class="field"><span>Members table ID</span><input id="configMembers" required></label><label class="field"><span>Messages table ID</span><input id="configMessages" required></label><label class="field"><span>Storage bucket ID</span><input id="configBucket" required></label>
 <div class="modal-actions"><button type="button" class="secondary" onclick="document.getElementById('configModal').classList.add('hidden')">Cancel</button><button class="primary">Save & connect</button></div></form></div>
+<div id="plansModal" class="modal-back hidden"><section class="modal plans-modal" role="dialog" aria-modal="true" aria-labelledby="plansTitle">
+<div class="plans-head"><div><p class="eyebrow">LUXCHAT MEMBERSHIP</p><h3 id="plansTitle">Choose your plan</h3></div><button id="closePlans" class="icon" type="button" aria-label="Close">×</button></div>
+<div class="plan-status"><div><strong id="planCurrent">Free · Lifetime</strong><p id="planUsage">Loading today's file usage…</p></div><span class="plan-pill">Account</span></div>
+<div class="plan-grid">
+<article class="plan-card">
+<div class="plan-card-top"><div><h4>Free</h4><p>For everyone, forever</p></div><span class="plan-tag">Included</span></div>
+<div class="plan-price">Free</div><ul><li>30 photos and files per day</li><li>Up to 200 MB per file</li><li>Free forever after sign-in</li></ul>
+<div class="plan-current-label">Your account starts here</div>
+</article>
+<article class="plan-card pro-card">
+<div class="plan-card-top"><div><h4>Pro · Monthly</h4><p>More room to share</p></div><span class="plan-tag pro-tag">PRO</span></div>
+<div class="plan-price">70,000 <small>toman / month</small></div>
+<ul><li>50 photos and files per day</li><li>Up to 5 GB per file*</li><li>Pro features while subscription is active</li></ul>
+<button class="primary plan-buy" type="button" disabled>Purchase unavailable</button>
+</article>
+<article class="plan-card pro-card">
+<div class="plan-card-top"><div><h4>Pro · Yearly</h4><p>Best annual value</p></div><span class="plan-tag pro-tag">PRO</span></div>
+<div class="plan-price"><s>840,000</s> 740,000 <small>toman / year</small></div>
+<ul><li>50 photos and files per day</li><li>Up to 5 GB per file*</li><li>Pro features for 12 months</li></ul>
+<button class="primary plan-buy" type="button" disabled>Purchase unavailable</button>
+</article>
+</div>
+<p class="plan-note">* Appwrite currently limits a single file to 5 GB, so “unlimited file size” cannot be promised. Official Shaparak checkout will be added only after a parent or legal guardian sets up the merchant account and payment callback. No card details are collected in LuxChat.</p>
+<div class="modal-actions"><button id="plansDone" type="button" class="secondary">Done</button></div>
+</section></div>
 <script type="module" src="./app.js"></script>
 </body></html>
