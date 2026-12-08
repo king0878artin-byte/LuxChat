@@ -1,4 +1,4 @@
-import { Client, Account, TablesDB, Storage, Functions, ID, Query, Permission, Role } from "https://esm.sh/appwrite@17.0.0";
+import { Client, Account, TablesDB, Storage, Functions, ID, Query, Permission, Role } from "appwrite";
 
 const STORE="luxchat_appwrite_config";
 const $=id=>document.getElementById(id);
@@ -31,7 +31,7 @@ async function boot(){if(!initClient()){showAuth();showSettings();return}try{con
 async function start(){if(!user)return; const pendingInvite=new URLSearchParams(location.search).get("invite"); if(pendingInvite) await joinInvite(pendingInvite); $("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("meName").textContent=user.name||user.email||"My account";$("mePhone").textContent=user.email||"";$("myAvatar").textContent=initials(user.name||user.email);await ensureProfile();await refreshSubscription();await loadChats();subscribeGlobal()}
 async function ensureProfile(){await api("profile.ensure")}
 async function refreshSubscription(){try{planStatus=await api("subscription.status");renderPlanStatus()}catch(e){toast("Could not load subscription: "+e.message)}}
-function renderPlanStatus(){const pro=planStatus.plan==="pro";$("planCurrent").textContent=pro?"Pro · "+(planStatus.billingPeriod==="yearly"?"Yearly":"Monthly"):"Free · Lifetime";$("planUsage").textContent="Today's uploads: "+(planStatus.used||0)+" / "+planStatus.dailyLimit+" · "+(planStatus.remaining||0)+" remaining · Max "+(pro?"5 GB":"200 MB")+" per file"}
+function renderPlanStatus(){const pro=planStatus.plan==="pro";$("planCurrent").textContent=pro?"Pro · "+(planStatus.billingPeriod==="yearly"?"Yearly":"Monthly"):"Free · Lifetime";$("planUsage").textContent="Today's uploads: "+(planStatus.used||0)+" / "+planStatus.dailyLimit+" · "+(planStatus.remaining||0)+" remaining · Max 50 MB per file"}
 async function openPlans(){await refreshSubscription();$("plansModal").classList.remove("hidden")}
 function closePlans(){$("plansModal").classList.add("hidden")}
 async function myMemberships(){const result=await api("chats.list");return result.memberships||[]}
@@ -54,7 +54,7 @@ async function uploadFile(e){
  const f=e.target.files[0];e.target.value="";
  if(!f||!active)return;
  const maxBytes=Number(planStatus.maxFileBytes||50000000);
- if(f.size>maxBytes)return toast("Your current plan allows files up to "+(planStatus.plan==="pro"?"5 GB":"200 MB")+".");
+ if(f.size>maxBytes)return toast("Your current plan allows files up to "+"50 MB"+".");
  if((planStatus.remaining??30)<=0){await refreshSubscription();return toast("You've reached today's file limit.")}
  let reservation=null,uploaded=null;
  try{
