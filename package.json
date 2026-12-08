@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check community.js && node --check appwrite-client.js && node --check functions/luxchat-api/src/main.js"
+    "build": "node build.mjs",
+    "check": "node --check app.js && node --check community.js && node --check appwrite-client.js && node --check functions/luxchat-api/src/main.js && node --check build.mjs"
   }
 }
