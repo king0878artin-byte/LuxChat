@@ -37,13 +37,13 @@
 <div class="plan-grid">
 <article class="plan-card">
 <div class="plan-card-top"><div><h4>Free</h4><p>For everyone, forever</p></div><span class="plan-tag">Included</span></div>
-<div class="plan-price">Free</div><ul><li>30 photos and files per day</li><li>Up to 200 MB per file</li><li>Free forever after sign-in</li></ul>
+<div class="plan-price">Free</div><ul><li>30 photos and files per day</li><li>Up to 50 MB per file (current limit)</li><li>Free forever after sign-in</li></ul>
 <div class="plan-current-label">Your account starts here</div>
 </article>
 <article class="plan-card pro-card">
 <div class="plan-card-top"><div><h4>Pro · Monthly</h4><p>More room to share</p></div><span class="plan-tag pro-tag">PRO</span></div>
 <div class="plan-price">70,000 <small>toman / month</small></div>
-<ul><li>50 photos and files per day</li><li>Up to 5 GB per file*</li><li>Pro features while subscription is active</li></ul>
+<ul><li>50 photos and files per day</li><li>Up to 50 MB per file for now*</li><li>Pro features while subscription is active</li></ul>
 <button class="primary plan-buy" type="button" disabled>Purchase unavailable</button>
 </article>
 <article class="plan-card pro-card">
@@ -53,7 +53,7 @@
 <button class="primary plan-buy" type="button" disabled>Purchase unavailable</button>
 </article>
 </div>
-<p class="plan-note">* Appwrite currently limits a single file to 5 GB, so “unlimited file size” cannot be promised. Official Shaparak checkout will be added only after a parent or legal guardian sets up the merchant account and payment callback. No card details are collected in LuxChat.</p>
+<p class="plan-note">* This Appwrite project currently rejects file-size limits above 50,000,000 bytes, so the requested 200 MB Free and 5 GB Pro caps cannot be enabled yet. Both plans are currently limited to 50 MB per file. Official Shaparak checkout remains disabled until a parent or legal guardian sets up a compliant merchant account and verified payment callback. LuxChat never collects card details.</p>
 <div class="modal-actions"><button id="plansDone" type="button" class="secondary">Done</button></div>
 </section></div>
 <script type="module" src="./app.js"></script>
