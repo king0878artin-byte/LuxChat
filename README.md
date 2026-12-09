@@ -1,39 +1,49 @@
 # LuxChat
 
-LuxChat is a responsive, installable web messenger. GitHub Pages serves the frontend; Supabase provides authentication, PostgreSQL, realtime messaging and private file storage.
+LuxChat is a responsive, installable web messenger frontend hosted on GitHub Pages. This migration branch uses Appwrite Cloud with **TablesDB** and email/password authentication.
 
-## Features in this build
-- Phone-number/password registration and persistent sign-in
-- Private one-to-one conversations by phone number or public username search
-- Group and channel creation with descriptions
-- Public communities discoverable through search
-- Private communities joined through invitation links
-- Invite members by phone number during creation
-- Owner/admin/member roles, member list, promote and remove actions
-- Channel posting restricted to owners and admins
-- Realtime text messages and private attachments (up to 25 MB)
-- Message edit/delete and reply references in the database
-- Profile display name, username and bio
-- Private storage bucket with membership-based access policies
-- Responsive web layout and PWA shell
+## Current branch
 
-## Supabase setup
-1. Create a Supabase project.
-2. Open SQL Editor and run the complete `supabase/schema.sql` file from this repository.
-3. In Authentication > Providers, enable Phone authentication and configure verification/SMS according to your project settings.
-4. Copy the Project URL and the public anon/publishable key from Project Settings > API.
-5. Open LuxChat and enter those two public values in Backend configuration.
+Branch: `appwrite-migration`
 
-Never place a Supabase service-role/secret key, database password, or SMS provider secret in browser code or GitHub. The public anon/publishable key is intended for browser use; Row Level Security and narrowly scoped RPC functions protect the data.
+The production `main` branch is intentionally unchanged. This branch is not deployed to the live Pages site.
 
-Existing Supabase projects must run the full updated schema in SQL Editor to add the new columns, tables, functions and policies. Back up important data before applying schema changes to a production project.
+## Included foundation
 
-## Deployment
-In repository Settings > Pages, choose GitHub Actions as the source. Pushes to `main` run JavaScript syntax and manifest checks, then deploy the static frontend.
+- Email/password registration and sign-in
+- Persistent browser session and logout
+- Public profile records with usernames
+- TablesDB row CRUD adapter and Realtime table-row subscription
+- Initial direct-chat, group/channel, message and attachment UI
+- Responsive PWA frontend
 
-Expected URL: https://king0878artin-byte.github.io/LuxChat/
+## Setup
 
-## Important limitations
-This is an actively developed MVP, not yet a full Telegram/Bale replacement. It does not yet include voice/video calls, end-to-end encryption, push notifications, message forwarding, advanced moderation/reporting, account recovery flows, large-scale abuse prevention, or comprehensive automated database/RLS tests. Do not use it for sensitive conversations until a security review and real Supabase integration tests are completed.
+Follow [APPWRITE_SETUP.md](./APPWRITE_SETUP.md) exactly to create the TablesDB database, four tables, columns, indexes, row security, and Storage bucket.
 
-Phone-number sign-up may require SMS provider setup and can incur provider costs. For public profile discovery, LuxChat exposes only display name, username, bio and avatar through its search RPC; phone numbers remain private to the account owner.
+Appwrite endpoint: `https://fra.cloud.appwrite.io/v1`
+
+Database ID: `luxchat`
+
+Table IDs: `profiles`, `conversations`, `members`, `messages`
+
+Bucket ID: `chat-files`
+
+Use the Project ID shown in Appwrite Project Overview. Never put an API key or secret in browser code.
+
+## Security / readiness
+
+**This is not yet a production-ready messenger.** Appwrite List Rows requires table-level Read permission. Granting it to private tables would expose every row, so the current UI's protected list/search flows need a server-side Appwrite Function before multi-user use. Secure membership, invite acceptance, server-validated message creation, group/channel roles, and two-account integration tests are still pending.
+
+Not included yet: end-to-end encryption, voice/video calls, push notifications, forwarding, read receipts, account recovery UX, advanced moderation/reporting, anti-abuse controls, and large-scale reliability tests.
+
+Do not use real or sensitive conversations until the server-side authorization layer is complete and tested.
+
+
+## Appwrite private messaging deployment
+
+The `appwrite-migration` branch now includes the server-side API at `functions/luxchat-api`. It is deployed to the connected Appwrite project as Function ID `luxchat-api` (Node.js 22, active deployment `6b158011cd35b80b8796`). The API validates the current user's JWT and authorizes private conversation and message access on the server.
+
+The Appwrite project also has the GitHub Pages web platform registered for `king0878artin-byte.github.io`. The real database ID is `6b0db98e002e8c5d96f4`; the Profiles table ID is `6b0db9be003b1e0caba8`.
+
+The migration branch is the test candidate. The main branch has not been merged or replaced. Group/channel flows and file uploads are not yet fully connected to the secure API. A two-account authenticated send/receive test is still required before calling the build production-ready.

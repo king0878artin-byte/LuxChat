@@ -1,6 +1,8 @@
 name: Deploy LuxChat to GitHub Pages
 on:
   push:
+    branches: [main, appwrite-migration]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -8,7 +10,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -37,4 +39,5 @@ jobs:
           path: .
       - name: Deploy
         id: deployment
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/appwrite-migration'
         uses: actions/deploy-pages@v4
