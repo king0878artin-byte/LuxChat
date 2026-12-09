@@ -33,14 +33,41 @@ async function boot(){
  try{
   await account.getSession("current");
   user=await account.get();
-  await start();
  }catch(err){
   user=null;
   showAuth("login");
   if(err?.code && ![401,404].includes(err.code)) toast("Could not restore your sign-in: "+err.message);
+  return;
+ }
+ // A valid session must survive startup/API errors. Never turn a startup failure into a logout.
+ try{await start()}catch(err){
+  console.error("LuxChat startup error:",err);
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  toast("Signed in, but some features could not load: "+(err?.message||"Unknown error"));
  }
 }
-async function start(){if(!user)return; const role=await api("account.role");ownerUserId=role.ownerUserId||null;isOwner=role.role==="owner"; const pendingInvite=new URLSearchParams(location.search).get("invite"); if(pendingInvite) await joinInvite(pendingInvite); $("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("meName").innerHTML=esc(user.name||user.email||"My account")+(isOwner?ownerBadgeHtml:"");$("mePhone").textContent=user.email||"";$("myAvatar").textContent=initials(user.name||user.email);await ensureProfile();await refreshSubscription();await loadChats();subscribeGlobal()}
+async function start(){
+ if(!user)return;
+ $("authScreen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("meName").textContent=user.name||user.email||"My account";
+ $("mePhone").textContent=user.email||"";
+ $("myAvatar").textContent=initials(user.name||user.email);
+ // Role lookup is cosmetic; a temporary function failure must not block sign-in.
+ try{
+  const role=await api("account.role");
+  ownerUserId=role.ownerUserId||null;
+  isOwner=role.role==="owner";
+  $("meName").innerHTML=esc(user.name||user.email||"My account")+(isOwner?ownerBadgeHtml:"");
+ }catch(err){console.warn("Could not load account role:",err)}
+ const pendingInvite=new URLSearchParams(location.search).get("invite");
+ if(pendingInvite){try{await joinInvite(pendingInvite)}catch(err){toast("Invite could not be processed: "+err.message)}}
+ try{await ensureProfile()}catch(err){toast("Profile could not be loaded: "+err.message)}
+ await refreshSubscription();
+ await loadChats();
+ try{subscribeGlobal()}catch(err){console.warn("Realtime subscription failed:",err)}
+}
 async function ensureProfile(){await api("profile.ensure")}
 async function refreshSubscription(){try{planStatus=await api("subscription.status");renderPlanStatus()}catch(e){toast("Could not load subscription: "+e.message)}}
 function renderPlanStatus(){const pro=planStatus.plan==="pro";$("planCurrent").textContent=pro?"Pro · "+(planStatus.billingPeriod==="yearly"?"Yearly":"Monthly"):"Free · Lifetime";$("planUsage").textContent="Today's uploads: "+(planStatus.used||0)+" / "+planStatus.dailyLimit+" · "+(planStatus.remaining||0)+" remaining · Max 50 MB per file"}
